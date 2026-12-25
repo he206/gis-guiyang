@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>贵阳便民设施地图</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+
+  <!-- 自定义样式 -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div>
+      <h1>贵阳便民设施地图</h1>
+      <p>贵阳社区便民设施查询 · 图层控制 · 距离面积测量 · 缓冲区分析</p>
+    </div>
+    <div class="coord">坐标：<span id="coord">--</span></div>
+  </header>
+
+  <div class="layout">
+    <!-- 左侧功能控制面板 -->
+    <aside class="panel left">
+      <div class="card">
+        <h3>地图操作</h3>
+        <div class="row">
+          <button id="resetBtn">视角复位</button>
+          <button id="fullBtn" class="secondary">全屏显示</button>
+        </div>
+        <p class="empty">底图切换在右上角图层控件中操作。</p>
+      </div>
+
+      <div class="card">
+        <h3>图层控制</h3>
+        <label class="checkline"><input type="checkbox" id="chkPoints" checked /> 设施点图层</label>
+        <label class="checkline"><input type="checkbox" id="chkLines" checked /> 健身步道线图层</label>
+        <label class="checkline"><input type="checkbox" id="chkAreas" checked /> 社区范围面图层</label>
+        <label for="opacity">图层透明度：<span id="opacityValue">0.85</span></label>
+        <input type="range" id="opacity" min="0.1" max="1" step="0.05" value="0.85" />
+      </div>
+
+      <div class="card">
+        <h3>设施搜索定位</h3>
+        <input type="text" id="searchInput" placeholder="输入本地设施，如：公园" />
+        <label for="amapKey">可选：高德 Web服务 Key（支持全国地名）</label>
+        <input type="text" id="amapKey" placeholder="不填则只搜索本地设施" />
+        <button id="searchBtn">搜索并定位</button>
+        <div id="searchStatus" class="empty">
+          提示：本地数据含 5 个贵阳示例设施；填高德 Key 后可搜索全国地名/POI。
+        </div>
+        <div class="result-list" id="searchResult"></div>
+      </div>
+
+      <div class="card">
+        <h3>属性条件查询</h3>
+        <label for="typeFilter">设施类型</label>
+        <select id="typeFilter">
+          <option value="全部">全部</option>
+          <option value="社区服务中心">社区服务中心</option>
+          <option value="卫生服务站">卫生服务站</option>
+          <option value="便利店">便利店</option>
+          <option value="公园">公园</option>
+          <option value="公交站">公交站</option>
+        </select>
+        <label for="nameFilter">名称关键字</label>
+        <input type="text" id="nameFilter" placeholder="可留空" />
+        <button id="queryBtn">查询设施</button>
+        <div class="result-list" id="resultList"></div>
+      </div>
+
+      <div class="card">
+        <h3>空间测量</h3>
+        <p class="empty">点击地图左上角绘制工具，可绘制折线测距、多边形测面积。</p>
+        <button id="clearMeasure" class="secondary">清除测量结果</button>
+      </div>
+
+      <div class="card">
+        <h3>缓冲区分析</h3>
+        <label for="bufferSelect">选择设施点</label>
+        <select id="bufferSelect"></select>
+        <label for="bufferRadius">缓冲半径（米）</label>
+        <input type="number" id="bufferRadius" value="300" min="50" step="50" />
+        <div class="row">
+          <button id="bufferBtn">生成缓冲区</button>
+          <button id="clearBuffer" class="secondary">清除</button>
+        </div>
+        <div id="bufferResult"></div>
+      </div>
+    </aside>
+
+    <!-- 地图主展示区 -->
+    <main id="map"></main>
+
+    <!-- 右侧信息面板 -->
+    <aside class="panel right">
+      <div class="card">
+        <h3>图例</h3>
+        <div class="legend-item"><span class="dot" style="background:#dc2626"></span>社区服务中心</div>
+        <div class="legend-item"><span class="dot" style="background:#2563eb"></span>卫生服务站</div>
+        <div class="legend-item"><span class="dot" style="background:#f59e0b"></span>便利店</div>
+        <div class="legend-item"><span class="dot" style="background:#16a34a"></span>公园</div>
+        <div class="legend-item"><span class="dot" style="background:#7c3aed"></span>公交站</div>
+        <div class="legend-item"><span class="line-demo"></span>健身步道</div>
+        <div class="legend-item"><span class="area-demo"></span>社区范围</div>
+      </div>
+
+      <div class="card">
+        <h3>设施类型统计</h3>
+        <canvas id="chart"></canvas>
+      </div>
+
+      <div class="card">
+        <h3>使用说明</h3>
+        <p class="empty">
+          1. 点击地图上的点、线、面可查看属性。<br />
+          2. 左侧搜索支持本地设施；填高德 Web 服务 Key 后可搜全国地名/POI。<br />
+          3. 属性查询可按类型和名称筛选，点击结果定位。<br />
+          4. 左上角绘制工具可测距、测面积。<br />
+          5. 缓冲区分析可统计半径内设施。
+        </p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 依赖库 -->
+  <script src="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdn.bootcdn.net/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+  <script src="https://cdn.bootcdn.net/ajax/libs/turf/6.5.0/turf.min.js"></script>
+  <script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+  <!-- 业务脚本 -->
+  <script src="app.js"></script>
+</body>
+</html>
